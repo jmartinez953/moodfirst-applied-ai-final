@@ -1,5 +1,14 @@
 # 🎵 Music Recommender Simulation
 
+
+## Original Project
+
+This project extends **MoodFirst 1.0**, my Module 3 Music Recommender Simulation. The original Python CLI loaded 18 fictional songs from a CSV file and ranked them using 70 points for an exact mood match and up to 30 points for energy similarity. It displayed scores and rule-based explanations, but did not use a language model or interpret natural-language requests.
+
+[Original project repository](https://github.com/jmartinez953/ai110-module3show-musicrecommendersimulation-starter)
+
+
+
 ## Project Summary
 
 MoodFirst 1.0 is a CLI-first music recommendation simulation built with Python. It loads 18 fictional songs from a CSV file and ranks them using the listener's preferred mood and intensity.
