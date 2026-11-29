@@ -1,0 +1,30 @@
+flowchart TD
+    U["Human enters listening request"] --> V["Validate text and length"]
+    V -->|Invalid| STOP["Display error and stop"]
+    V -->|Valid| P["Gemini parses mood and energy"]
+    P --> PV["Validate parsed preferences"]
+    P -->|Service or parsing failure| M["Human selects mood and energy or cancels"]
+    PV -->|Invalid| M
+    M --> MV["Validate manual preferences"]
+    MV -->|Invalid| M
+    M -->|Cancel| STOP
+    PV -->|Valid| R["Retrieve top songs using 70/30 scoring"]
+    MV -->|Valid| R
+    C["Local CSV catalog"] --> R
+    C --> A["Allowed mood labels"]
+    A --> P
+    A --> PV
+    A --> MV
+    R --> G["Gemini explains retrieved records"]
+    G --> E["Validate explanation structure, IDs, order, and length"]
+    G -->|Service or parsing failure| F["Use deterministic scoring explanations"]
+    E -->|Invalid| F
+    R --> F
+    E -->|Valid| O["Display songs, scores, explanations, and scoring evidence"]
+    F --> O
+    O --> H["Human reviews relevance and factual support"]
+    T["Automated validation and mocked failure tests"] -.-> V
+    T -.-> PV
+    T -.-> MV
+    T -.-> E
+    T -.-> F

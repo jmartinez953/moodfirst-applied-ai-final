@@ -1,109 +1,73 @@
-# 🎧 Model Card: Music Recommender Simulation
+# Model Card: MoodFirst — AI Music Discovery
 
-## 1. Model Name
+## Goal and Intended Use
 
-**MoodFirst 1.0**
+MoodFirst suggests songs from a small fictional catalog based on a listening request. It is a classroom and portfolio project demonstrating AI interpretation, retrieval-grounded explanations, and reliability checks.
 
-A music recommender that prioritizes mood, then matches the listener's preferred intensity.
+It is not a real streaming service, a mental-health tool, or a reliable predictor of everyone's musical taste. Users should not enter private or sensitive information.
 
----
+## Original Project and Final Extension
 
-## 2. Intended Use
+This system extends my Module 3 Music Recommender Simulation. The original application ranked songs using fixed mood and energy rules.
 
-MoodFirst suggests songs based on a listener's chosen mood and preferred intensity. It ranks songs from a small fictional catalog and explains each recommendation.
+The final project adds Gemini preference parsing, explanations grounded in retrieved records, local validation, manual preference selection, and deterministic explanation fallbacks.
 
+## Data and Model
 
-It is not designed to predict everyone's musical taste or power a real streaming service. It does not listen to audio, learn from user behavior, or determine a person's emotional state.
+The catalog contains 18 fictional songs, including eight added during the original project. Attributes are illustrative rather than measurements of real recordings.
 
----
+The tested AI model is gemini-3.5-flash-lite, accessed through the Google Gen AI Python SDK. Listening requests are sent to Google for interpretation. Explanation generation receives validated preferences and selected song records.
 
-## 3. How the Model Works
+## How Decisions Are Made
 
-MoodFirst compares each song with the listener's requested mood and energy. An exact mood match earns 70 points. Capitalization and surrounding spaces do not affect the match.
+Python validates the request before Gemini interprets it as mood and energy preferences. Those preferences must use a catalog mood and an energy value between 0 and 1.
 
-Energy similarity contributes up to 30 points. Songs closer to the listener's preferred intensity earn more points. Equal differences above and below the target earn equal points.
+An exact mood match earns 70 points. Energy similarity contributes up to 30 points. Python ranks the songs and retrieves the top three before asking Gemini to explain them.
 
-The system adds these points and ranks songs from highest to lowest score. It compares scores to ten decimal places when sorting and breaks ties using the lower song ID. It returns the requested number of songs with explanations.
+Generated explanations must pass checks for structure, song IDs, order, and length. These checks do not prove factual accuracy. Scores are ranking points, not confidence percentages.
 
-Genre and other song attributes do not contribute points. The system uses fixed rules rather than a trained machine-learning model.
+## Limitations and Biases
 
----
+The small catalog leaves many musical preferences and mood-energy combinations unrepresented. Exact mood matching favors familiar catalog labels and gives no partial credit to related moods such as chill and relaxed.
 
-## 4. Data
+Genre does not affect ranking, so a request associated with one musical style may receive songs from another. The system also ignores lyrics and most available song attributes.
 
+Gemini may infer preferences incorrectly or produce unsupported statements. Repeated requests can produce different interpretations or wording. The system does not learn from listener feedback.
 
-The catalog contains 18 fictional songs stored in data/songs.csv. I expanded the original 10-song dataset by adding eight AI-generated songs.
+## Potential Misuse and Safeguards
 
-Each song includes an ID, title, artist, genre, mood, energy, tempo, valence, danceability, and acousticness. Only mood and energy affect recommendation scores.
+A user could submit instructions intended to override the task, request secrets, or make the model claim to execute commands. Retrieved text could also contain misleading instructions if the catalog were changed.
 
-The catalog includes styles such as pop, lofi, rock, jazz, folk, metal, and salsa. Mood labels include happy, chill, intense, nostalgic, and hopeful.
+The model receives no shell or file-writing tools. User text is processed as data, not executed as Python or terminal commands. The API key is used for authentication and is not placed in prompts.
 
-The feature values are illustrative rather than measurements of real recordings. The small catalog cannot represent the full variety of music or listener preferences. Some moods have only one song, and combinations such as high-energy chill are missing.
+Local checks restrict input length, preference values, and generated response structure. Only retrieved song IDs are accepted, and their order must match the local ranking. Invalid or unavailable AI output leads to manual selection or deterministic explanations.
 
+These safeguards reduce specific risks but do not eliminate prompt injection or hallucination. One successful malicious-input test is not a security guarantee. The ignored .env file still requires local protection and may sync through cloud storage.
 
+## Reliability Evaluation and Surprises
 
----
+I ran 41 automated tests covering validation, manual selection, and simulated AI failures. All 41 passed in the recorded run. These tests did not make live API calls.
 
-## 5. Strengths
+I also tested explicit music preferences, a natural-language listening situation, empty input, an unrelated question, and a malicious instruction mixed with valid music preferences. The recorded explanations agreed with the supplied scoring evidence in the reviewed examples.
 
+One surprise was that a model appearing in the API's model list still returned a 404 during generation. Another was that a rejected unrelated request initially produced a technically correct but confusing mood-validation message. We improved that path by offering manual preference selection.
 
-MoodFirst works well when the catalog contains songs that match both the requested mood and intensity. For example, Library Rain scored 100 for the Chill Lofi profile because both features matched exactly.
+The fallback tests showed that the system could still return recommendations when both AI stages were simulated as unavailable. This verifies the tested fallback paths, not reliability under every possible failure.
 
-The explanations show how mood and energy contribute to each score. This makes surprising results easier to understand.
+Detailed observations are recorded in evaluation.md, and execution examples appear in README.md.
 
-Different profiles produced different first-place recommendations in our tests. The system also handles capitalization and surrounding spaces consistently when comparing mood labels.
+## Collaboration With AI
 
+I used an AI coding assistant for design suggestions, code examples, explanations, and debugging. I pasted changes into the project myself, ran commands, and returned the results for review. We worked one step at a time. Near the submission deadline, I explicitly authorized the assistant to repair final documentation, create a Word practice guide, and prepare the final commit and push.
 
+One suggestion I accepted was separating AI interpretation from deterministic retrieval and grounded explanation generation. This preserved an understandable scoring rule while adding natural-language interaction.
 
----
+One suggestion I did not keep as written was the initial choice of gemini-2.5-flash. It returned a 404 error. After reviewing current documentation, we changed the configuration to gemini-3.5-flash-lite, and I verified the revised choice with a successful connection test.
 
-## 6. Limitations and Bias
+I also reviewed security questions, including how test monkeypatching works and whether user input could execute commands. The assistant helped explain the code, but I remained responsible for checking the behavior and documenting limitations.
 
-My recommender strongly favors exact mood matches because mood contributes 70 points while energy contributes at most 30. In the High-Energy Chill experiment, low-energy chill songs outranked much more energetic songs with different mood labels, even though the user requested maximum intensity. Related labels such as relaxed and chill receive no partial credit, which can exclude songs a listener might enjoy. Repeated requests with the same profile return the same ranking, potentially limiting discovery beyond the preferred mood. This design may underserve listeners whose desired mood and intensity combination is not represented in the small catalog.
+## Future Improvements
 
----
-
-## 7. Evaluation
-
-I tested four profiles against the 18-song catalog: High-Energy Pop (happy, energy 0.90), Chill Lofi (chill, energy 0.35), Deep Intense Rock (intense, energy 0.95), and High-Energy Chill (chill, energy 1.00). I checked each profile's top five songs, scores, and explanations. The comparisons below describe my final scoring rule: 70 points for a mood match and up to 30 points for energy similarity. Genre preferences are stored but do not affect scores.
-
-### Comparisons Between Profiles
-
-- **High-Energy Pop vs. Chill Lofi:** The pop profile ranked Sunrise City first, while Chill Lofi ranked Library Rain first. Their different mood and intensity preferences produced completely different top-five lists, which makes sense for upbeat versus gentle listening.
-
-- **High-Energy Pop vs. Deep Intense Rock:** The happy profile placed Sunrise City and Rooftop Lights first, while the intense profile placed Gym Hero and Storm Runner first. Gym Hero also appeared fifth for High-Energy Pop because its energy was close to the target, even though its mood did not match. With only two happy songs in the catalog, the remaining places were filled using energy similarity.
-
-- **High-Energy Pop vs. High-Energy Chill:** Although both requested high intensity, their first choices differed sharply. Happy songs led the pop profile, while low-energy chill songs led High-Energy Chill. This shows that matching mood matters more than matching intensity.
-
-- **Chill Lofi vs. Deep Intense Rock:** Chill Lofi favored gentle songs such as Library Rain and Midnight Coding, while Deep Intense Rock favored Gym Hero and Storm Runner. Both mood and energy changed between these profiles, and their top-five lists had no songs in common. This fits their contrasting listening preferences.
-
-- **Chill Lofi vs. High-Energy Chill:** Both profiles requested chill music, so the same three chill songs occupied the first three places. Raising the target energy from 0.35 to 1.00 moved Midnight Coding above Library Rain because it is more energetic. The remaining places changed from Coffee Shop Stories and Letters From Home to Quiet Fury and Gym Hero because those songs are closer to the higher energy target.
-
-- **Deep Intense Rock vs. High-Energy Chill:** Their energy targets were close, but their requested moods differed. Gym Hero led the intense profile, while Midnight Coding led the chill profile. Quiet Fury appeared in both lists because of its high energy, but it could not outrank songs matching the requested mood.
-
-### Surprises and Experiment
-
-Gym Hero ranking above Storm Runner for Deep Intense Rock felt slightly off because Gym Hero is a pop song. However, its explanation made the result understandable: both songs matched the intense mood, and Gym Hero was closer to the requested energy. I accepted this tradeoff because mood and intensity are my main priorities.
-
-I temporarily removed mood points while keeping energy worth up to 40 points. The winner changed for three of the four profiles: Storm Runner won High-Energy Pop, and Quiet Fury won both Deep Intense Rock and High-Energy Chill. Library Rain remained first for Chill Lofi. The experiment matched intensity more closely but lost the requested feeling in important cases.
-
-After reviewing those results, I restored mood scoring and changed the weights from 60/40 to 70/30 to express my stronger preference for mood. Scores changed, but rankings stayed the same as the original version because both versions always place mood matches above mismatches. This was a preference decision, not evidence of improved accuracy.
-
-These checks evaluated the functional recommend_songs implementation used by the CLI. They confirmed expected behavior for the tested profiles, but they do not establish accuracy for all listeners or real music.
-
----
-
-## 8. Future Work
-
-- Give partial mood credit to related labels, such as chill and relaxed, instead of requiring an exact match.
-- Expand the catalog with more songs and mood-energy combinations, especially high-energy chill songs.
-- Let listeners adjust the importance of mood, energy, and genre so recommendations better reflect their own priorities.
----
-
-## 9. Personal Reflection
-
-I learned that a recommender can follow its rules correctly and still produce a surprising suggestion. Gym Hero winning for the rock profile felt slightly off, but the explanation helped me understand and accept the result.
-
-Removing mood scoring showed me how much the requested feeling matters to my preferences. I changed the weights to 70 points for mood and 30 for energy. This changed the scores but not the original rankings, which taught me that changing weights does not always change recommendations.
-
-This project helped me see how recommendation rules and limited data shape what users discover. Clear explanations make those choices easier to understand, but they do not remove the system's limitations.
+- Expand catalog coverage and evaluate partial credit for related moods.
+- Test more adversarial inputs and evaluate unsupported claims in explanations.
+- Let users review and adjust AI-inferred preferences before retrieval.
